@@ -36,9 +36,9 @@ COPY . .
 # Create required runtime directories
 RUN mkdir -p sessions tmp temp public
 
-# HuggingFace Spaces runs as non-root user
-RUN useradd -m -u 1000 botuser && chown -R botuser:botuser /app
-USER botuser
+# Use the non-root user provided by the official Node image (UID 1000).
+RUN chown -R node:node /app
+USER node
 
 # HuggingFace Spaces uses port 7860
 EXPOSE 7860

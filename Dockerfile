@@ -29,10 +29,9 @@ RUN npm ci --omit=dev --ignore-scripts=false
 
 COPY archive/ ./
 RUN mkdir -p sessions tmp temp public \
-    && useradd -m -u 1000 botuser \
-    && chown -R botuser:botuser /app
+    && chown -R node:node /app
 
-USER botuser
+USER node
 
 EXPOSE 7860
 
