@@ -32,7 +32,10 @@ async function startServer() {
   loadApiRoutes(app);
 
   app.use(express.static(path.join(__dirname, 'public')));
-  app.get('/', (req, res) => {
+  app.get('*', (req, res, next) => {
+    if (req.path === '/api' || req.path.startsWith('/api/') || path.extname(req.path)) {
+      return next();
+    }
     res.sendFile(path.join(__dirname, 'public', 'index.html'));
   });
 
