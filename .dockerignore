@@ -1,0 +1,8 @@
+.git
+archive/.env
+archive/data
+archive/sessions
+archive/tmp
+archive/temp
+archive/node_modules
+archive/dashboard/node_modules
