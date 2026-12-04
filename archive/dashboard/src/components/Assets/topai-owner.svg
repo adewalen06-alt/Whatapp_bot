@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <defs>
+    <filter id="glow-owner" x="-25%" y="-25%" width="150%" height="150%">
+      <feGaussianBlur stdDeviation="2.5" result="blur" />
+      <feMerge>
+        <feMergeNode in="blur" />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+  </defs>
+
+  <!-- Subtle Dark Green Aura -->
+  <circle cx="64" cy="66" r="44" fill="#0e4226" opacity="0.55" />
+
+  <!-- Glowing Neon Root Crown -->
+  <path d="
+    M 42 40
+    L 39 24
+    C 38 21, 42 19, 44 22
+    L 53 30
+    L 62 18
+    C 63 16, 65 16, 66 18
+    L 75 30
+    L 84 22
+    C 86 19, 90 21, 89 24
+    L 86 40
+    Z"
+    fill="#18e076" filter="url(#glow-owner)" />
+
+  <!-- Bold Black Hacker Sunglasses -->
+  <path d="
+    M 36 48
+    L 92 48
+    C 95 48, 96 52, 93 53
+    L 90 54
+    C 89 62, 83 67, 75 67
+    C 67 67, 64 62, 63 55
+    L 65 55
+    C 64 62, 61 67, 53 67
+    C 45 67, 39 62, 38 54
+    L 35 53
+    C 32 52, 33 48, 36 48
+    Z"
+    fill="#060807" stroke="#18e076" stroke-width="2.5" />
+
+  <!-- Bold Black Upturned Collar & Shoulders -->
+  <path d="
+    M 36 82
+    L 36 77
+    C 36 71, 41 68, 47 68
+    L 54 68
+    L 64 78
+    L 74 68
+    L 81 68
+    C 87 68, 92 71, 92 77
+    L 92 82
+    C 104 83, 112 91, 112 102
+    L 112 108
+    C 112 111, 109 113, 106 113
+    C 78 117, 50 117, 22 113
+    C 19 113, 16 111, 16 108
+    L 16 102
+    C 16 91, 24 83, 36 82
+    Z"
+    fill="#060807" stroke="#18e076" stroke-width="2.5" />
+
+  <!-- Glowing Center Root Node -->
+  <circle cx="64" cy="99" r="4.5" fill="#18e076" filter="url(#glow-owner)" />
+</svg>

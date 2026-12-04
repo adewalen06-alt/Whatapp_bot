@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <defs>
+    <filter id="glow-login" x="-25%" y="-25%" width="150%" height="150%">
+      <feGaussianBlur stdDeviation="2.5" result="blur" />
+      <feMerge>
+        <feMergeNode in="blur" />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+  </defs>
+
+  <!-- Subtle Dark Green Aura -->
+  <circle cx="64" cy="64" r="44" fill="#0e4226" opacity="0.55" />
+
+  <!-- Bold Black Terminal Access Gate -->
+  <path d="
+    M 56 22
+    L 88 22
+    C 98 22, 104 28, 104 38
+    L 104 90
+    C 104 100, 98 106, 88 106
+    L 56 106
+    C 50 106, 46 102, 46 96
+    C 46 90, 50 86, 56 86
+    L 82 86
+    L 82 42
+    L 56 42
+    C 50 42, 46 38, 46 32
+    C 46 26, 50 22, 56 22
+    Z"
+    fill="#060807" stroke="#18e076" stroke-width="3" stroke-linejoin="round" />
+
+  <!-- Glowing Entry Arrow -->
+  <g filter="url(#glow-login)">
+    <path d="
+      M 22 57
+      L 52 57
+      L 52 46
+      C 52 42, 57 40, 60 43
+      L 76 60
+      C 78 62, 78 66, 76 68
+      L 60 85
+      C 57 88, 52 86, 52 82
+      L 52 71
+      L 22 71
+      C 18 71, 16 68, 16 64
+      C 16 60, 18 57, 22 57
+      Z"
+      fill="#18e076" />
+  </g>
+</svg>

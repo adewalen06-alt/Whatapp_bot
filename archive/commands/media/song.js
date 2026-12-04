@@ -1,0 +1,93 @@
+/**
+ * Song Downloader - Download audio from YouTube
+ */
+const yts = require('yt-search');
+const youtubedl = require('youtube-dl-exec');
+const ffmpegPath = require('ffmpeg-static');
+const fs = require('fs');
+const path = require('path');
+
+const TMP_DIR = path.join(__dirname, '../../tmp');
+if (!fs.existsSync(TMP_DIR)) fs.mkdirSync(TMP_DIR, { recursive: true });
+
+module.exports = {
+  name: 'song',
+  aliases: ['play', 'music', 'yta'],
+  category: 'media',
+  description: 'Download audio from YouTube',
+  usage: '.song <song name or YouTube link>',
+
+  async execute(sock, msg, args, extra) {
+    const chatId = msg.key.remoteJid;
+    const text = args.join(' ').trim();
+
+    if (!text) {
+      return extra.reply('❌ Usage: .song <song name or YouTube link>\n\nExample: .song Shape of You');
+    }
+
+    try {
+      await extra.reply('⏳ Searching...');
+
+      let videoUrl, videoTitle, videoThumb, videoDuration;
+
+      if (/^https?:\/\/(?:(?:www|m|music)\.)?(?:youtube\.com|youtu\.be)\//i.test(text)) {
+        videoUrl = text;
+      } else {
+        const search = await yts(text);
+        if (!search?.videos?.length) return extra.reply('❌ No results found for: ' + text);
+        const v = search.videos[0];
+        videoUrl = v.url;
+      }
+
+      const info = await youtubedl(videoUrl, {
+        dumpSingleJson: true,
+        skipDownload: true,
+        noWarnings: true,
+        noPlaylist: true
+      }, { timeout: 60_000 });
+      videoTitle = info.title;
+      videoThumb = info.thumbnail;
+      videoDuration = Number(info.duration) || 0;
+
+      if (videoDuration > 600) {
+        return extra.reply('❌ Video too long (max 10 minutes). Title: ' + videoTitle);
+      }
+
+      if (videoThumb) {
+        await sock.sendMessage(chatId, {
+          image: { url: videoThumb },
+          caption: `🎵 *${videoTitle}*\n⬇️ Downloading audio...`
+        }, { quoted: msg });
+      }
+
+      const tempDir = fs.mkdtempSync(path.join(TMP_DIR, 'song-'));
+      const tmpFile = path.join(tempDir, 'audio.mp3');
+      let audioBuffer;
+      try {
+        const downloadOptions = {
+          extractAudio: true,
+          audioFormat: 'mp3',
+          audioQuality: '0',
+          output: tmpFile,
+          noPlaylist: true,
+          noWarnings: true
+        };
+        if (ffmpegPath) downloadOptions.ffmpegLocation = ffmpegPath;
+        await youtubedl(videoUrl, downloadOptions, { timeout: 180_000 });
+        audioBuffer = fs.readFileSync(tmpFile);
+      } finally {
+        fs.rmSync(tempDir, { recursive: true, force: true });
+      }
+
+      await sock.sendMessage(chatId, {
+        audio: audioBuffer,
+        mimetype: 'audio/mpeg',
+        ptt: false
+      }, { quoted: msg });
+
+    } catch (err) {
+      console.error('[song] Download failed:', err.stderr || err.message);
+      await extra.reply('❌ Download failed. YouTube may be temporarily unavailable; try again or use a different video.');
+    }
+  }
+};

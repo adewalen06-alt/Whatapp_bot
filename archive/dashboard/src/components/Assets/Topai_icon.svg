@@ -1,0 +1,110 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <!-- Deep Dark Green Hacker Background -->
+    <radialGradient id="dark-green-bg" cx="50%" cy="45%" r="65%">
+      <stop offset="0%" stop-color="#0d3b22" />
+      <stop offset="60%" stop-color="#062112" />
+      <stop offset="100%" stop-color="#020e07" />
+    </radialGradient>
+
+    <!-- Subtle Green Glow for Rim & Binary -->
+    <filter id="green-glow" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="2.5" result="blur" />
+      <feMerge>
+        <feMergeNode in="blur" />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+  </defs>
+
+  <!-- 1. DARK GREEN BACKGROUND -->
+  <rect width="512" height="512" rx="48" fill="url(#dark-green-bg)" />
+
+  <!-- 2. BINARY CODE BACKGROUND LAYER -->
+  <g font-family="'Consolas', 'Courier New', monospace" font-size="30" font-weight="bold" fill="#18e076" opacity="0.22" letter-spacing="3">
+    <text x="24" y="45">01001000 01100001 01100011 01101011 01</text>
+    <text x="16" y="75">10110010 00101101 11001010 01100101 10</text>
+    <text x="28" y="105">01110010 00100000 10011101 01010110 00</text>
+    <text x="18" y="135">11010100 10110100 01001101 00101101 11</text>
+    <text x="24" y="165">00101110 01011100 10100101 11010010 01</text>
+    <text x="14" y="195">01110010 01110010 11001010 11001010 10</text>
+    <text x="26" y="225">01010111 01010111 10011010 10011010 00</text>
+    <text x="18" y="255">00110101 00110101 10110100 10110100 11</text>
+    <text x="24" y="285">01001011 01001011 11100101 11100101 01</text>
+    <text x="16" y="315">00101011 00101011 10011100 10011100 10</text>
+    <text x="28" y="345">01101001 01101001 01001000 01100001 00</text>
+    <text x="18" y="375">10110010 00101101 01100011 01101011 11</text>
+    <text x="24" y="405">11001010 01100101 01110010 00100000 01</text>
+    <text x="14" y="435">10011101 01010110 11010100 10110100 10</text>
+    <text x="26" y="465">01001101 00101101 00101110 01011100 01</text>
+    <text x="20" y="492">10100101 11010010 01110010 01110010 11</text>
+  </g>
+
+  <!-- Subtle Glow Behind Hacker Silhouette -->
+  <circle cx="256" cy="256" r="175" fill="#18e076" opacity="0.08" filter="url(#green-glow)" />
+
+  <!-- 3. BOLD MINIMAL HACKER SILHOUETTE (Inspired by Reference Icon) -->
+  <g id="hacker-icon" stroke="#18e076" stroke-width="2.5" stroke-opacity="0.45">
+    
+    <!-- Iconic Fedora Hat (Thick Rounded Vector Style) -->
+    <path d="
+      M 156 175
+      L 174 102
+      C 180 78, 214 74, 232 94
+      L 246 110
+      C 252 116, 260 116, 266 110
+      L 280 94
+      C 298 74, 332 78, 338 102
+      L 356 175
+      L 386 175
+      C 402 175, 408 198, 390 203
+      L 122 203
+      C 104 198, 110 175, 126 175
+      Z" 
+      fill="#070908" />
+
+    <!-- Bold Sunglasses (Matching Reference Shape) -->
+    <path d="
+      M 164 218
+      L 348 218
+      C 356 218, 360 229, 351 232
+      L 343 235
+      C 341 258, 323 272, 299 272
+      C 275 272, 264 257, 262 238
+      L 250 238
+      C 248 257, 237 272, 213 272
+      C 189 272, 171 258, 169 235
+      L 161 232
+      C 152 229, 156 218, 164 218
+      Z" 
+      fill="#070908" />
+
+    <!-- Upturned Trench Coat / Hoodie Collar & Shoulders -->
+    <path d="
+      M 152 332
+      L 152 315
+      C 152 296, 168 286, 188 286
+      L 216 286
+      C 226 286, 234 292, 240 301
+      L 249 314
+      C 253 319, 259 319, 263 314
+      L 272 301
+      C 278 292, 286 286, 296 286
+      L 324 286
+      C 344 286, 360 296, 360 315
+      L 360 332
+      C 405 335, 434 362, 434 402
+      L 434 432
+      C 434 442, 426 448, 415 450
+      C 312 468, 200 468, 97 450
+      C 86 448, 78 442, 78 432
+      L 78 402
+      C 78 362, 107 335, 152 332
+      Z" 
+      fill="#070908" />
+
+  </g>
+
+  <!-- Glowing Green Accent Dot (Matching Reference Center Dot) -->
+  <circle cx="256" cy="402" r="14" fill="#18e076" filter="url(#green-glow)" />
+</svg>

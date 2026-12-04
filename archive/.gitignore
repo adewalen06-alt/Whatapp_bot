@@ -1,0 +1,7 @@
+.env
+node_modules/
+dashboard/node_modules/
+dashboard/dist/
+data/
+sessions/
+database/
