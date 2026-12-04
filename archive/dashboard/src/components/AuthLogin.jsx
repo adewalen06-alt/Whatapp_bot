@@ -24,7 +24,6 @@ export default function AuthLogin() {
 
     setLoading(true);
     setError(null);
-    setGlitchError(false);
     try {
       const res = await fetch(`${API_BASE}/api/auth/login`, {
         method: 'POST',
