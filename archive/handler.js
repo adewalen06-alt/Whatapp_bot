@@ -22,7 +22,8 @@ const CACHE_TTL = 60000; // 1 minute cache
 const commands = loadCommands();
 
 function createCommandSocket(sock, msg, isGroup) {
-  if (!isGroup) return sock;
+  const stripCommandQuote = isGroup || msg.key?.fromMe;
+  if (!stripCommandQuote) return sock;
 
   return new Proxy(sock, {
     get(target, property) {
