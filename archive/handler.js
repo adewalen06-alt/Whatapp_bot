@@ -416,6 +416,17 @@ const handleMessage = async (sock, msg) => {
     if (isSystemJid(from)) {
       return; // Silently ignore system messages
     }
+
+    const content = getMessageContent(msg);
+    let body = content?.conversation ||
+      content?.extendedTextMessage?.text ||
+      content?.imageMessage?.caption ||
+      content?.videoMessage?.caption ||
+      '';
+    body = body.trim();
+
+    const isSelfCommand = Boolean(msg.key.fromMe && config.prefix && body.startsWith(config.prefix));
+    if (msg.key.fromMe && !isSelfCommand) return;
     
     // Auto-React System
     try {
@@ -452,7 +463,6 @@ const handleMessage = async (sock, msg) => {
     }
     
     // Unwrap containers first
-    const content = getMessageContent(msg);
     // Note: We don't return early if content is null because forwarded status messages might not have content
     
     // Still check for actual message content for regular processing
@@ -470,7 +480,10 @@ const handleMessage = async (sock, msg) => {
     const messageType = actualMessageTypes[0];
     
     // from already defined above in DM block check
-    const sender = msg.key.fromMe ? sock.user.id.split(':')[0] + '@s.whatsapp.net' : msg.key.participant || msg.key.remoteJid;
+    const sender = msg.key.fromMe
+      ? `${sock.user?.id?.split(':')[0].split('@')[0] || sock.topaiPhone}@s.whatsapp.net`
+      : msg.key.participant || msg.key.remoteJid;
+    const senderIsOwner = msg.key.fromMe || isOwner(sender, config);
     const isGroup = from.endsWith('@g.us'); // Should always be true now due to DM block above
     const commandSock = createCommandSocket(sock, msg, isGroup);
     
@@ -478,7 +491,7 @@ const handleMessage = async (sock, msg) => {
     const groupMetadata = isGroup ? await getGroupMetadata(sock, from) : null;
     
     // Anti-group mention protection (check BEFORE prefix check, as these are non-command messages)
-    if (isGroup) {
+    if (isGroup && !isSelfCommand) {
       // Debug logging to confirm we're trying to call the handler
       const groupSettings = database.getGroupSettings(from);
       // Debug log removed
@@ -493,7 +506,7 @@ const handleMessage = async (sock, msg) => {
     }
     
     // Track group message statistics
-    if (isGroup) {
+    if (isGroup && !isSelfCommand) {
       addMessage(from, sender);
     }
     
@@ -517,7 +530,7 @@ const handleMessage = async (sock, msg) => {
             sender,
             isGroup,
             groupMetadata,
-            isOwner: isOwner(sender, config),
+            isOwner: senderIsOwner,
             isAdmin: await isAdmin(sock, sender, from, groupMetadata),
             isBotAdmin: await isBotAdmin(sock, from, groupMetadata),
             isMod: isMod(sender),
@@ -536,7 +549,7 @@ const handleMessage = async (sock, msg) => {
             sender,
             isGroup,
             groupMetadata,
-            isOwner: isOwner(sender, config),
+            isOwner: senderIsOwner,
             isAdmin: await isAdmin(sock, sender, from, groupMetadata),
             isBotAdmin: await isBotAdmin(sock, from, groupMetadata),
             isMod: isMod(sender),
@@ -555,7 +568,7 @@ const handleMessage = async (sock, msg) => {
             sender,
             isGroup,
             groupMetadata,
-            isOwner: isOwner(sender, config),
+            isOwner: senderIsOwner,
             isAdmin: await isAdmin(sock, sender, from, groupMetadata),
             isBotAdmin: await isBotAdmin(sock, from, groupMetadata),
             isMod: isMod(sender),
@@ -568,25 +581,11 @@ const handleMessage = async (sock, msg) => {
     }
     
     // Get message body from unwrapped content
-    let body = '';
-    if (content.conversation) {
-      body = content.conversation;
-    } else if (content.extendedTextMessage) {
-      body = content.extendedTextMessage.text || '';
-    } else if (content.imageMessage) {
-      body = content.imageMessage.caption || '';
-    } else if (content.videoMessage) {
-      body = content.videoMessage.caption || '';
-    }
-    
-    body = (body || '').trim();
-    
     // Check antiall protection (owner only feature)
-    if (isGroup) {
+    if (isGroup && !isSelfCommand) {
       const groupSettings = database.getGroupSettings(from);
       if (groupSettings.antiall) {
         const senderIsAdmin = await isAdmin(sock, sender, from, groupMetadata);
-        const senderIsOwner = isOwner(sender, config);
         
         if (!senderIsAdmin && !senderIsOwner) {
           const botIsAdmin = await isBotAdmin(sock, from, groupMetadata);
@@ -631,7 +630,6 @@ const handleMessage = async (sock, msg) => {
             
             if (totalMentions >= mentionThreshold || hasManyNumericMentions) {
               const senderIsAdmin = await isAdmin(sock, sender, from, groupMetadata);
-              const senderIsOwner = isOwner(sender, config);
               
               if (!senderIsAdmin && !senderIsOwner) {
                 const action = (groupSettings.antitagAction || 'delete').toLowerCase();
@@ -678,7 +676,7 @@ const handleMessage = async (sock, msg) => {
     }
     
     // Anti-group mention protection (check BEFORE prefix check, as these are non-command messages)
-    if (isGroup) {
+    if (isGroup && !isSelfCommand) {
       // Debug logging to confirm we're trying to call the handler
       const groupSettings = database.getGroupSettings(from);
       if (groupSettings.antigroupmention) {
@@ -692,7 +690,7 @@ const handleMessage = async (sock, msg) => {
     }
     
     // AutoSticker feature - convert images/videos to stickers automatically
-    if (isGroup) { // Process all messages in groups (including bot's own messages)
+    if (isGroup && !isSelfCommand) {
       const groupSettings = database.getGroupSettings(from);
       if (groupSettings.autosticker) {
         const mediaMessage = content?.imageMessage || content?.videoMessage;
@@ -712,7 +710,7 @@ const handleMessage = async (sock, msg) => {
                   sender,
                   isGroup,
                   groupMetadata,
-                  isOwner: isOwner(sender, config),
+                  isOwner: senderIsOwner,
                   isAdmin: await isAdmin(sock, sender, from, groupMetadata),
                   isBotAdmin: await isBotAdmin(sock, from, groupMetadata),
                   isMod: isMod(sender),
@@ -733,7 +731,7 @@ const handleMessage = async (sock, msg) => {
      // Check for active bomb games (before prefix check)
     try {
       const bombModule = require('./commands/fun/bomb');
-      if (bombModule.gameState && bombModule.gameState.has(sender)) {
+      if (!isSelfCommand && bombModule.gameState && bombModule.gameState.has(sender)) {
         const bombCommand = commands.get('bomb');
         if (bombCommand && bombCommand.execute && isCommandEnabled(sock.topaiPhone, bombCommand.name)) {
           // User has active game, process input
@@ -743,7 +741,7 @@ const handleMessage = async (sock, msg) => {
             sender,
             isGroup,
             groupMetadata,
-            isOwner: isOwner(sender, config),
+            isOwner: senderIsOwner,
             isAdmin: await isAdmin(sock, sender, from, groupMetadata),
             isBotAdmin: await isBotAdmin(sock, from, groupMetadata),
             isMod: isMod(sender),
@@ -760,7 +758,7 @@ const handleMessage = async (sock, msg) => {
     // Check for active tictactoe games (before prefix check)
     try {
       const tictactoeModule = require('./commands/fun/tictactoe');
-      if (tictactoeModule.handleTicTacToeMove) {
+      if (!isSelfCommand && tictactoeModule.handleTicTacToeMove) {
         // Check if user is in an active game
         const isInGame = Object.values(tictactoeModule.games || {}).some(room => 
           room.id.startsWith('tictactoe') && 
@@ -775,7 +773,7 @@ const handleMessage = async (sock, msg) => {
             sender,
             isGroup,
             groupMetadata,
-            isOwner: isOwner(sender, config),
+            isOwner: senderIsOwner,
             isAdmin: await isAdmin(sock, sender, from, groupMetadata),
             isBotAdmin: await isBotAdmin(sock, from, groupMetadata),
             isMod: isMod(sender),
@@ -803,16 +801,16 @@ const handleMessage = async (sock, msg) => {
     if (!isCommandEnabled(sock.topaiPhone, command.name)) return;
     
     // Check self mode (private mode) - only owner can use commands
-    if (config.selfMode && !isOwner(sender, config)) {
+    if (config.selfMode && !senderIsOwner) {
       return;
     }
     
     // Permission checks
-    if (command.ownerOnly && !isOwner(sender, config)) {
+    if (command.ownerOnly && !senderIsOwner) {
       return commandSock.sendMessage(from, { text: config.messages.ownerOnly }, { quoted: msg });
     }
     
-    if (command.modOnly && !isMod(sender) && !isOwner(sender, config)) {
+    if (command.modOnly && !isMod(sender) && !senderIsOwner) {
       return commandSock.sendMessage(from, { text: '🔒 This command is only for moderators!' }, { quoted: msg });
     }
     
@@ -824,7 +822,7 @@ const handleMessage = async (sock, msg) => {
       return commandSock.sendMessage(from, { text: config.messages.privateOnly }, { quoted: msg });
     }
     
-    if (command.adminOnly && !(await isAdmin(sock, sender, from, groupMetadata)) && !isOwner(sender, config)) {
+    if (command.adminOnly && !(await isAdmin(sock, sender, from, groupMetadata)) && !senderIsOwner) {
       return commandSock.sendMessage(from, { text: config.messages.adminOnly }, { quoted: msg });
     }
     
@@ -849,7 +847,7 @@ const handleMessage = async (sock, msg) => {
       sender,
       isGroup,
       groupMetadata,
-      isOwner: isOwner(sender, config),
+      isOwner: senderIsOwner,
       isAdmin: await isAdmin(sock, sender, from, groupMetadata),
       isBotAdmin: await isBotAdmin(sock, from, groupMetadata),
       isMod: isMod(sender),

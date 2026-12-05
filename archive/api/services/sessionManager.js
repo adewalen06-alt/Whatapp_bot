@@ -278,7 +278,6 @@ async function startSession(phone, method = 'qr', reconnectAttempts = 0) {
 
       for (const msg of messages) {
         if (!msg.message || !msg.key?.id) continue;
-        if (msg.key.fromMe) continue;
         const from = msg.key.remoteJid;
         if (!from || from.includes('@broadcast') || from.includes('@newsletter')) continue;
 
@@ -286,13 +285,14 @@ async function startSession(phone, method = 'qr', reconnectAttempts = 0) {
         if (msgAge > 5 * 60 * 1000) continue;
 
         const now = Date.now();
+        const messageKey = `${from}:${msg.key.id}`;
         for (const [id, processedAt] of sessionData.processedMessageIds) {
           if (now - processedAt > 5 * 60 * 1000) {
             sessionData.processedMessageIds.delete(id);
           }
         }
-        if (sessionData.processedMessageIds.has(msg.key.id)) continue;
-        sessionData.processedMessageIds.set(msg.key.id, now);
+        if (sessionData.processedMessageIds.has(messageKey)) continue;
+        sessionData.processedMessageIds.set(messageKey, now);
         while (sessionData.processedMessageIds.size > 2000) {
           sessionData.processedMessageIds.delete(sessionData.processedMessageIds.keys().next().value);
         }
