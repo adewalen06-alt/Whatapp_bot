@@ -86,8 +86,13 @@ module.exports = {
       }, { quoted: msg });
 
     } catch (err) {
-      console.error('[song] Download failed:', err.stderr || err.message);
-      await extra.reply('❌ Download failed. YouTube may be temporarily unavailable; try again or use a different video.');
+      const details = [
+        err.stderr,
+        err.message,
+        err.cause?.message
+      ].find(value => typeof value === 'string' && value.trim());
+      console.error('[song] Download failed:', details || 'No error details were provided by the downloader');
+      await extra.reply('❌ Download failed. YouTube may be temporarily unavailable; try again later or use a different video.');
     }
   }
 };

@@ -11,7 +11,7 @@ module.exports = {
   description: 'Reveal view-once messages (images/videos/audio)',
   usage: '.viewonce (reply to view-once message)',
   
-  async execute(sock, msg, args) {
+  async execute(sock, msg, args, extra) {
     try {
       const chatId = msg.key.remoteJid;
 
@@ -94,9 +94,20 @@ module.exports = {
           : mtype === 'videoMessage'
           ? 'video'
           : 'audio';
+      const media = actualMsg[mtype];
+      const mediaKey = media?.mediaKey;
+      const hasMediaKey = (Buffer.isBuffer(mediaKey) || mediaKey instanceof Uint8Array)
+        ? mediaKey.length > 0
+        : typeof mediaKey === 'string' && mediaKey.length > 0;
+
+      if (!hasMediaKey || (!media.url && !media.directPath)) {
+        return await extra.reply(
+          '❌ WhatsApp did not provide the media data needed to process this message. It may have expired or may not be available on this device.'
+        );
+      }
 
       const mediaStream = await downloadContentFromMessage(
-        actualMsg[mtype],
+        media,
         downloadType
       );
 
@@ -139,16 +150,8 @@ module.exports = {
         );
       }
     } catch (error) {
-      console.error('Error in viewonce command:', error);
-      await sock.sendMessage(
-        msg.key.remoteJid,
-        {
-          text:
-            '❌ Error processing view-once message: ' +
-            (error.message || 'Unknown error')
-        },
-        { quoted: msg }
-      );
+      console.error('View-once media processing failed:', error.message || 'Unknown error');
+      await extra.reply('❌ Could not process this media. It may have expired or be unavailable on this device.');
     }
   }
 };
