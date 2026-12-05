@@ -77,7 +77,8 @@ async function startSession(phone, method = 'qr', reconnectAttempts = 0) {
     pairingCodeRequested: false,
     reconnectAttempts,
     error: null,
-    disconnectCode: null
+    disconnectCode: null,
+    processedMessageIds: new Map()
   };
   sessions.set(cleanPhone, sessionData);
 
@@ -162,34 +163,12 @@ async function startSession(phone, method = 'qr', reconnectAttempts = 0) {
         const currentConfig = loadUserConfig(cleanPhone);
         sessionData.config = currentConfig;
 
-        console.log(`✅ [${cleanPhone}] Socket open as ${botNumber}. Verifying with DM...`);
-
-        await new Promise(resolve => setTimeout(resolve, 3000));
-        if (sessions.get(cleanPhone) !== sessionData || sessionData.stopping) return;
-
-        const welcomeText = `👋 *Welcome to ${currentConfig.botName || 'TopaiBot'}!*\n\nYour bot is now connected and verified.\n\n📱 *Phone:* ${cleanPhone}\n\n> Manage your account with the password you chose during signup.`;
-
-        let dmSuccess = false;
-        try {
-          await sock.sendMessage(sock.user.id, { text: welcomeText });
-          dmSuccess = true;
-          console.log(`📩 Welcome DM sent successfully to ${cleanPhone}`);
-        } catch (err) {
-          console.error(`❌ [${cleanPhone}] Welcome DM failed:`, err.message);
-        }
-
-        if (dmSuccess) {
-          sessionData.status = 'connected';
-          sessionData.verified = true;
-          sessionData.pairCode = null;
-          broadcastToPhone(cleanPhone, { status: 'connected', verified: true, botNumber });
-          console.log(`🎉 [${cleanPhone}] Bot verified and ready.`);
-        } else {
-          sessionData.status = 'error';
-          sessionData.verified = false;
-          broadcastToPhone(cleanPhone, { status: 'error', error: 'Connected but failed to send verification DM. Please try disconnecting and reconnecting.' });
-          console.log(`⚠️ [${cleanPhone}] Bot not verified. DM failed.`);
-        }
+        console.log(`✅ [${cleanPhone}] Socket open as ${botNumber}.`);
+        sessionData.status = 'connected';
+        sessionData.verified = true;
+        sessionData.pairCode = null;
+        broadcastToPhone(cleanPhone, { status: 'connected', verified: true, botNumber });
+        console.log(`🎉 [${cleanPhone}] Bot connected and ready.`);
 
         try { await handler.initializeAntiCall(sock); } catch (_) {}
       }
@@ -295,15 +274,28 @@ async function startSession(phone, method = 'qr', reconnectAttempts = 0) {
     });
 
     sock.ev.on('messages.upsert', ({ messages, type }) => {
-      if (type !== 'notify' && type !== 'append') return;
+      if (type !== 'notify') return;
 
       for (const msg of messages) {
         if (!msg.message || !msg.key?.id) continue;
+        if (msg.key.fromMe) continue;
         const from = msg.key.remoteJid;
         if (!from || from.includes('@broadcast') || from.includes('@newsletter')) continue;
 
         const msgAge = msg.messageTimestamp ? Date.now() - msg.messageTimestamp * 1000 : 0;
         if (msgAge > 5 * 60 * 1000) continue;
+
+        const now = Date.now();
+        for (const [id, processedAt] of sessionData.processedMessageIds) {
+          if (now - processedAt > 5 * 60 * 1000) {
+            sessionData.processedMessageIds.delete(id);
+          }
+        }
+        if (sessionData.processedMessageIds.has(msg.key.id)) continue;
+        sessionData.processedMessageIds.set(msg.key.id, now);
+        while (sessionData.processedMessageIds.size > 2000) {
+          sessionData.processedMessageIds.delete(sessionData.processedMessageIds.keys().next().value);
+        }
 
         console.log(`📨 [MESSAGE] Type: ${type} | From: ${from} | fromMe: ${msg.key.fromMe} | Text: ${msg.message?.conversation || msg.message?.extendedTextMessage?.text || 'Media'}`);
 
