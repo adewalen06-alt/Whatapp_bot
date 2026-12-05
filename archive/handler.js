@@ -29,7 +29,7 @@ function createCommandSocket(sock, msg, isGroup) {
     get(target, property) {
       if (property === 'sendMessage') {
         return (jid, content, options) => {
-          if (options?.quoted?.key?.id === msg.key.id) {
+          if (options?.quoted) {
             const { quoted, ...sendOptions } = options;
             return target.sendMessage(jid, content, sendOptions);
           }

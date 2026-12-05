@@ -1,7 +1,6 @@
 /**
  * Song Downloader - Download audio from YouTube
  */
-const yts = require('yt-search');
 const youtubedl = require('youtube-dl-exec');
 const ffmpegPath = require('ffmpeg-static');
 const fs = require('fs');
@@ -35,10 +34,15 @@ module.exports = {
         videoUrl = text;
       } else {
         stage = 'searching YouTube';
-        const search = await yts(text);
-        if (!search?.videos?.length) return extra.reply('❌ No results found for: ' + text);
-        const v = search.videos[0];
-        videoUrl = v.url;
+        const search = await youtubedl(`ytsearch1:${text}`, {
+          dumpSingleJson: true,
+          skipDownload: true,
+          noWarnings: true,
+          noPlaylist: true
+        }, { timeout: 60_000 });
+        const result = search.entries?.find(entry => entry.webpage_url || entry.url);
+        if (!result) return extra.reply('❌ No results found for: ' + text);
+        videoUrl = result.webpage_url || result.url;
       }
 
       stage = 'reading video information';
