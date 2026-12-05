@@ -25,6 +25,7 @@ module.exports = {
       return extra.reply('❌ Usage: .song <song name or YouTube link>\n\nExample: .song Shape of You');
     }
 
+    let stage = 'searching for video';
     try {
       await extra.reply('⏳ Searching...');
 
@@ -33,12 +34,14 @@ module.exports = {
       if (/^https?:\/\/(?:(?:www|m|music)\.)?(?:youtube\.com|youtu\.be)\//i.test(text)) {
         videoUrl = text;
       } else {
+        stage = 'searching YouTube';
         const search = await yts(text);
         if (!search?.videos?.length) return extra.reply('❌ No results found for: ' + text);
         const v = search.videos[0];
         videoUrl = v.url;
       }
 
+      stage = 'reading video information';
       const info = await youtubedl(videoUrl, {
         dumpSingleJson: true,
         skipDownload: true,
@@ -54,6 +57,7 @@ module.exports = {
       }
 
       if (videoThumb) {
+        stage = 'sending video thumbnail';
         await sock.sendMessage(chatId, {
           image: { url: videoThumb },
           caption: `🎵 *${videoTitle}*\n⬇️ Downloading audio...`
@@ -64,6 +68,7 @@ module.exports = {
       const tmpFile = path.join(tempDir, 'audio.mp3');
       let audioBuffer;
       try {
+        stage = 'downloading audio';
         const downloadOptions = {
           extractAudio: true,
           audioFormat: 'mp3',
@@ -79,6 +84,7 @@ module.exports = {
         fs.rmSync(tempDir, { recursive: true, force: true });
       }
 
+      stage = 'sending audio to WhatsApp';
       await sock.sendMessage(chatId, {
         audio: audioBuffer,
         mimetype: 'audio/mpeg',
@@ -96,6 +102,7 @@ module.exports = {
       ].find(value => typeof value === 'string' && value.trim());
       const summary = details?.trim().slice(-2000) || 'No error output was provided';
       console.error('[song] Download failed:', {
+        stage,
         exitCode: error.exitCode ?? null,
         signal: error.signal ?? null,
         code: error.code ?? null,
