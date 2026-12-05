@@ -86,12 +86,21 @@ module.exports = {
       }, { quoted: msg });
 
     } catch (err) {
+      const error = err && typeof err === 'object' ? err : {};
       const details = [
-        err.stderr,
-        err.message,
-        err.cause?.message
+        error.stderr,
+        error.message,
+        error.stdout,
+        error.cause?.message,
+        typeof err === 'string' ? err : ''
       ].find(value => typeof value === 'string' && value.trim());
-      console.error('[song] Download failed:', details || 'No error details were provided by the downloader');
+      const summary = details?.trim().slice(-2000) || 'No error output was provided';
+      console.error('[song] Download failed:', {
+        exitCode: error.exitCode ?? null,
+        signal: error.signal ?? null,
+        code: error.code ?? null,
+        details: summary
+      });
       await extra.reply('❌ Download failed. YouTube may be temporarily unavailable; try again later or use a different video.');
     }
   }
